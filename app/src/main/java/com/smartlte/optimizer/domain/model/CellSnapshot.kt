@@ -1,0 +1,32 @@
+package com.smartlte.optimizer.domain.model
+
+/** All values are null when the device/OS does not report them. Nothing is fabricated. */
+data class LteCell(
+    val registered: Boolean,
+    val pci: Int?,
+    val tac: Int?,
+    val earfcn: Int?,
+    val eci: Int?,
+    val mcc: String?,
+    val mnc: String?,
+    val bands: List<Int>,
+    val bandSource: String?,
+    val rsrp: Int?,
+    val rsrq: Int?,
+    val rssi: Int?,
+    val sinr: Int?,
+    val cqi: Int?
+) {
+    /** ECI = eNB ID (20 bits) + local cell ID (8 bits). */
+    val enbId: Int? get() = eci?.ushr(8)
+    val localCellId: Int? get() = eci?.and(0xFF)
+}
+
+data class CellSnapshot(
+    val timestampMs: Long,
+    val operatorName: String?,
+    val networkType: String?,
+    val serving: LteCell?,
+    val neighbors: List<LteCell>,
+    val missingPermissions: List<String>
+)

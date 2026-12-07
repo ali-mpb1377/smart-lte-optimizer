@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,6 +41,8 @@ private fun levelColor(l: SignalLevel) = when (l) {
 @Composable
 fun HomeScreen(vm: HomeViewModel = viewModel()) {
     val state by vm.state.collectAsState()
+    val report by vm.report.collectAsState()
+    val running by vm.running.collectAsState()
 
     LifecycleResumeEffect(Unit) {
         vm.start()
@@ -96,6 +99,20 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
                 }
             }
         }
+
+        item {
+            Button(
+                onClick = { vm.runOptimization() },
+                enabled = !running,
+                modifier = Modifier.fillMaxWidth().height(72.dp)
+            ) {
+                Text(
+                    if (running) "در حال بررسی..." else "بهبود خودکار شبکه",
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+        }
+        reportItems(report, running, vm::recheck)
 
         // Connectivity
         item { ConnectivityCard(state?.connectivity) }

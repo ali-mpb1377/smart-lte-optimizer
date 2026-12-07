@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartlte.optimizer.data.connectivity.ConnectivityDataSource
+import com.smartlte.optimizer.data.repository.HistoryRepository
 import com.smartlte.optimizer.data.speedtest.SpeedStore
 import com.smartlte.optimizer.data.telephony.TelephonyDataSource
 import com.smartlte.optimizer.domain.analyzer.ProblemDetector
@@ -24,6 +25,12 @@ import kotlinx.coroutines.withContext
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val cellSource = TelephonyDataSource(app)
     private val connSource = ConnectivityDataSource(app)
+    private val repo = HistoryRepository.get(app)
+    private var lastLoggedMs = 0L
+
+    init {
+        viewModelScope.launch { repo.pruneOld() }
+    }
 
     private val _state = MutableStateFlow<HomeState?>(null)
     val state: StateFlow<HomeState?> = _state.asStateFlow()
@@ -47,6 +54,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun record(s: HomeState) {
         _state.value = s
+        val now = System.currentTimeMillis()
+        if (now - lastLoggedMs >= 30_000L && s.cell.serving != null) {
+            lastLoggedMs = now
+            viewModelScope.launch { repo.logSample(s.cell) }
+        }
         history.addLast(s)
         while (history.size > 40) history.removeFirst()
     }
@@ -82,9 +94,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 sample()
                 val before = history.last()
                 val problems = ProblemDetector.detect(before, history.toList(), recentSpeed())
-                _report.value = OptimizationReport(
+                val report = OptimizationReport(
                     before, problems, OptimizationEngine.advise(before, problems), null, null
                 )
+                _report.value = report.copy(runId = repo.saveRun(report))
             } finally {
                 _running.value = false
             }
@@ -99,10 +112,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 sample()
                 val after = history.last()
-                _report.value = r.copy(
+                val updated = r.copy(
                     after = after,
                     problemsAfter = ProblemDetector.detect(after, history.toList(), recentSpeed())
                 )
+                _report.value = updated
+                r.runId?.let { repo.updateRunAfter(it, updated) }
             } finally {
                 _running.value = false
             }

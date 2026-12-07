@@ -4,12 +4,16 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartlte.optimizer.data.connectivity.ConnectivityDataSource
+import com.smartlte.optimizer.data.repository.HistoryRepository
 import com.smartlte.optimizer.data.speedtest.SpeedPhase
 import com.smartlte.optimizer.data.speedtest.SpeedServer
 import com.smartlte.optimizer.data.speedtest.SpeedStore
 import com.smartlte.optimizer.data.speedtest.SpeedTestEngine
+import com.smartlte.optimizer.data.telephony.TelephonyDataSource
 import com.smartlte.optimizer.domain.model.SpeedResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +33,8 @@ data class SpeedUiState(
 class SpeedTestViewModel(app: Application) : AndroidViewModel(app) {
     private val engine = SpeedTestEngine()
     private val conn = ConnectivityDataSource(app)
+    private val cellSource = TelephonyDataSource(app)
+    private val repo = HistoryRepository.get(app)
 
     val maxDataMb: Long = engine.maxTotalMb
 
@@ -61,6 +67,8 @@ class SpeedTestViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 SpeedStore.set(r)
+                val cell = withContext(Dispatchers.IO) { cellSource.read() }
+                repo.saveSpeed(r, cell)
                 _ui.value = SpeedUiState(result = r)
             } catch (e: CancellationException) {
                 _ui.value = SpeedUiState(message = "تست لغو شد.")

@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.smartlte.optimizer.ui.history.HistoryScreen
 import com.smartlte.optimizer.ui.home.HomeScreen
 import com.smartlte.optimizer.ui.speedtest.SpeedTestScreen
 import com.smartlte.optimizer.ui.theme.SmartLteTheme
@@ -39,11 +40,19 @@ class MainActivity : ComponentActivity() {
                                     selected = tab == 1, onClick = { tab = 1 },
                                     icon = { Text("⚡") }, label = { Text("تست سرعت") }
                                 )
+                                NavigationBarItem(
+                                    selected = tab == 2, onClick = { tab = 2 },
+                                    icon = { Text("📈") }, label = { Text("تاریخچه") }
+                                )
                             }
                         }
                     ) { padding ->
                         Box(Modifier.padding(padding)) {
-                            if (tab == 0) HomeScreen() else SpeedTestScreen()
+                            when (tab) {
+                                0 -> HomeScreen()
+                                1 -> SpeedTestScreen()
+                                else -> HistoryScreen()
+                            }
                         }
                     }
                 }

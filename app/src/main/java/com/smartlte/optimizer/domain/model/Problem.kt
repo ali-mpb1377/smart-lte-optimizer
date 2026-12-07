@@ -29,5 +29,6 @@ data class OptimizationReport(
     val problemsBefore: List<Problem>,
     val advice: List<Advice>,
     val after: HomeState?,
-    val problemsAfter: List<Problem>?
+    val problemsAfter: List<Problem>?,
+    val runId: Long? = null
 )

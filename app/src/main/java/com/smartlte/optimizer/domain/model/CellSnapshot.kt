@@ -15,7 +15,9 @@ data class LteCell(
     val rsrq: Int?,
     val rssi: Int?,
     val sinr: Int?,
-    val cqi: Int?
+    val cqi: Int?,
+    /** CellInfo.CONNECTION_* value if the modem reports it (1 = primary, 2 = secondary / CA). */
+    val connectionStatus: Int? = null
 ) {
     /** ECI = eNB ID (20 bits) + local cell ID (8 bits). */
     val enbId: Int? get() = eci?.ushr(8)
@@ -28,5 +30,7 @@ data class CellSnapshot(
     val networkType: String?,
     val serving: LteCell?,
     val neighbors: List<LteCell>,
-    val missingPermissions: List<String>
+    val missingPermissions: List<String>,
+    /** Secondary serving cells (Carrier Aggregation) when the modem reports them. */
+    val secondaryServing: List<LteCell> = emptyList()
 )

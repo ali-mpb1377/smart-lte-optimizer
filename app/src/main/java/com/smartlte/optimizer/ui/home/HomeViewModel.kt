@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartlte.optimizer.data.connectivity.ConnectivityDataSource
 import com.smartlte.optimizer.data.repository.HistoryRepository
+import com.smartlte.optimizer.data.repository.SampleLogger
 import com.smartlte.optimizer.data.speedtest.SpeedStore
 import com.smartlte.optimizer.data.telephony.TelephonyDataSource
 import com.smartlte.optimizer.domain.analyzer.ProblemDetector
@@ -26,7 +27,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val cellSource = TelephonyDataSource(app)
     private val connSource = ConnectivityDataSource(app)
     private val repo = HistoryRepository.get(app)
-    private var lastLoggedMs = 0L
+    private val logger = SampleLogger.get(app)
 
     init {
         viewModelScope.launch { repo.pruneOld() }
@@ -54,11 +55,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun record(s: HomeState) {
         _state.value = s
-        val now = System.currentTimeMillis()
-        if (now - lastLoggedMs >= 30_000L && s.cell.serving != null) {
-            lastLoggedMs = now
-            viewModelScope.launch { repo.logSample(s.cell) }
-        }
+        viewModelScope.launch { logger.offer(s.cell) }
         history.addLast(s)
         while (history.size > 40) history.removeFirst()
     }

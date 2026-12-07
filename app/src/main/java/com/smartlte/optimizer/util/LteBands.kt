@@ -14,5 +14,14 @@ object LteBands {
         Range(66, 66436, 67335), Range(71, 68586, 68935)
     )
 
+    /** Nominal frequency in MHz (informational). */
+    private val nominalMhz = mapOf(
+        1 to 2100, 2 to 1900, 3 to 1800, 4 to 1700, 5 to 850, 7 to 2600, 8 to 900,
+        12 to 700, 13 to 700, 17 to 700, 20 to 800, 25 to 1900, 26 to 850, 28 to 700,
+        38 to 2600, 39 to 1900, 40 to 2300, 41 to 2500, 66 to 1700, 71 to 600
+    )
+
     fun fromEarfcn(earfcn: Int): Int? = ranges.firstOrNull { earfcn in it.first..it.last }?.band
+
+    fun frequencyMhz(band: Int): Int? = nominalMhz[band]
 }

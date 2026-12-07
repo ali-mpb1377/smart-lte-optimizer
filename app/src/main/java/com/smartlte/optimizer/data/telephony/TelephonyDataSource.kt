@@ -35,13 +35,22 @@ class TelephonyDataSource(private val context: Context) {
             } catch (e: SecurityException) { emptyList() }
         } else emptyList()
 
+        val serving = lteCells.firstOrNull { it.connectionStatus == CellInfo.CONNECTION_PRIMARY_SERVING }
+            ?: lteCells.firstOrNull {
+                it.registered && it.connectionStatus != CellInfo.CONNECTION_SECONDARY_SERVING
+            }
+        val secondary = lteCells.filter { it.connectionStatus == CellInfo.CONNECTION_SECONDARY_SERVING }
+
         return CellSnapshot(
             timestampMs = System.currentTimeMillis(),
             operatorName = tm.networkOperatorName?.takeIf { it.isNotBlank() },
             networkType = networkType,
-            serving = lteCells.firstOrNull { it.registered },
-            neighbors = lteCells.filterNot { it.registered },
-            missingPermissions = missing
+            serving = serving,
+            neighbors = lteCells.filter { c ->
+                c !== serving && !c.registered && secondary.none { it === c }
+            },
+            missingPermissions = missing,
+            secondaryServing = secondary
         )
     }
 
@@ -74,7 +83,8 @@ class TelephonyDataSource(private val context: Context) {
             rsrq = sig.rsrq.orNull(),
             rssi = sig.rssi.orNull(),
             sinr = sig.rssnr.orNull(),
-            cqi = sig.cqi.orNull()
+            cqi = sig.cqi.orNull(),
+            connectionStatus = cellConnectionStatus.orNull()
         )
     }
 

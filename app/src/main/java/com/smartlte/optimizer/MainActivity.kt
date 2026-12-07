@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.smartlte.optimizer.ui.cells.CellsScreen
 import com.smartlte.optimizer.ui.history.HistoryScreen
 import com.smartlte.optimizer.ui.home.HomeScreen
 import com.smartlte.optimizer.ui.speedtest.SpeedTestScreen
@@ -29,28 +30,26 @@ class MainActivity : ComponentActivity() {
             SmartLteTheme {
                 Surface(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
                     var tab by rememberSaveable { mutableIntStateOf(0) }
+                    val tabs = listOf("📡" to "شبکه", "🗼" to "باند و سلول", "⚡" to "تست سرعت", "📈" to "تاریخچه")
                     Scaffold(
                         bottomBar = {
                             NavigationBar {
-                                NavigationBarItem(
-                                    selected = tab == 0, onClick = { tab = 0 },
-                                    icon = { Text("📡") }, label = { Text("شبکه") }
-                                )
-                                NavigationBarItem(
-                                    selected = tab == 1, onClick = { tab = 1 },
-                                    icon = { Text("⚡") }, label = { Text("تست سرعت") }
-                                )
-                                NavigationBarItem(
-                                    selected = tab == 2, onClick = { tab = 2 },
-                                    icon = { Text("📈") }, label = { Text("تاریخچه") }
-                                )
+                                tabs.forEachIndexed { i, (icon, label) ->
+                                    NavigationBarItem(
+                                        selected = tab == i,
+                                        onClick = { tab = i },
+                                        icon = { Text(icon) },
+                                        label = { Text(label) }
+                                    )
+                                }
                             }
                         }
                     ) { padding ->
                         Box(Modifier.padding(padding)) {
                             when (tab) {
                                 0 -> HomeScreen()
-                                1 -> SpeedTestScreen()
+                                1 -> CellsScreen()
+                                2 -> SpeedTestScreen()
                                 else -> HistoryScreen()
                             }
                         }

@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,14 +19,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.smartlte.optimizer.domain.analyzer.SignalLevel
+import com.smartlte.optimizer.domain.analyzer.SignalQuality
+import com.smartlte.optimizer.domain.model.ConnectivityInfo
+import com.smartlte.optimizer.domain.model.DataSaver
 import com.smartlte.optimizer.domain.model.LteCell
+
+private fun levelColor(l: SignalLevel) = when (l) {
+    SignalLevel.EXCELLENT -> Color(0xFF2E7D32)
+    SignalLevel.GOOD -> Color(0xFF7CB342)
+    SignalLevel.FAIR -> Color(0xFFF9A825)
+    SignalLevel.POOR -> Color(0xFFC62828)
+    SignalLevel.UNKNOWN -> Color(0xFF757575)
+}
 
 @Composable
 fun HomeScreen(vm: HomeViewModel = viewModel()) {
-    val snap by vm.state.collectAsState()
+    val state by vm.state.collectAsState()
 
     LifecycleResumeEffect(Unit) {
         vm.start()
@@ -36,14 +50,17 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { }
 
+    val cell = state?.cell
+    val serving = cell?.serving
+
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Text("هوشمند آنتن", style = MaterialTheme.typography.headlineMedium) }
 
-        if (snap?.missingPermissions?.isNotEmpty() == true) {
+        if (cell?.missingPermissions?.isNotEmpty() == true) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -61,30 +78,62 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
             }
         }
 
+        // Summary
         item {
-            Section("وضعیت کلی") {
-                Info("اپراتور", snap?.operatorName)
-                Info("نوع شبکه", snap?.networkType)
+            val level = SignalQuality.rsrp(serving?.rsrp)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("کیفیت سیگنال", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        level.label,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = levelColor(level)
+                    )
+                    Text("بر اساس RSRP: ${serving?.rsrp?.let { "$it dBm" } ?: "Unknown"}")
+                    Info("اپراتور", cell?.operatorName)
+                    Info("نوع شبکه", cell?.networkType)
+                    Info("Band", serving?.bands?.takeIf { it.isNotEmpty() }?.joinToString { "B$it" })
+                }
             }
         }
 
-        item {
-            val c = snap?.serving
-            Section("سلول سرویس‌دهنده") { CellRows(c) }
-        }
+        // Connectivity
+        item { ConnectivityCard(state?.connectivity) }
 
-        val neighbors = snap?.neighbors.orEmpty()
+        // Serving cell
+        item { Section("سلول سرویس‌دهنده") { CellRows(serving) } }
+
+        val neighbors = cell?.neighbors.orEmpty()
         item { Text("سلول‌های مجاور: ${neighbors.size}", style = MaterialTheme.typography.titleMedium) }
         items(neighbors) { n -> Section("PCI ${n.pci ?: "Unknown"}") { CellRows(n) } }
     }
 }
 
 @Composable
+private fun ConnectivityCard(c: ConnectivityInfo?) {
+    Section("وضعیت اتصال") {
+        Info("اینترنت", c?.hasInternet?.let { if (it) "متصل (تأییدشده)" else "بدون اینترنت" })
+        Info("نوع اتصال فعال", c?.transport)
+        Info("Mobile Data", c?.mobileDataEnabled?.let { if (it) "روشن" else "خاموش" })
+        Info("VPN", c?.vpnActive?.let { if (it) "فعال" else "غیرفعال" })
+        Info(
+            "صرفه‌جویی داده",
+            when (c?.dataSaver) {
+                DataSaver.OFF -> "خاموش"
+                DataSaver.ON -> "روشن"
+                DataSaver.ON_APP_ALLOWED -> "روشن (این اپ مجاز است)"
+                else -> null
+            }
+        )
+    }
+}
+
+@Composable
 private fun CellRows(c: LteCell?) {
-    Info("RSRP", c?.rsrp?.let { "$it dBm" })
-    Info("RSRQ", c?.rsrq?.let { "$it dB" })
+    Info("RSRP", c?.rsrp?.let { "$it dBm" }, SignalQuality.rsrp(c?.rsrp))
+    Info("RSRQ", c?.rsrq?.let { "$it dB" }, SignalQuality.rsrq(c?.rsrq))
+    Info("SINR", c?.sinr?.let { "$it dB" }, SignalQuality.sinr(c?.sinr))
     Info("RSSI", c?.rssi?.let { "$it dBm" })
-    Info("SINR", c?.sinr?.let { "$it dB" })
     Info("CQI", c?.cqi?.toString())
     Info("PCI", c?.pci?.toString())
     Info("TAC", c?.tac?.toString())
@@ -108,9 +157,15 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Info(label: String, value: String?) {
+private fun Info(label: String, value: String?, level: SignalLevel? = null) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label)
-        Text(value ?: "Unknown")
+        if (value == null) {
+            Text("Unknown", color = levelColor(SignalLevel.UNKNOWN))
+        } else if (level != null && level != SignalLevel.UNKNOWN) {
+            Text("$value (${level.label})", color = levelColor(level))
+        } else {
+            Text(value)
+        }
     }
 }

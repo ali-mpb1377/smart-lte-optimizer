@@ -3,8 +3,9 @@ package com.smartlte.optimizer.ui.home
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartlte.optimizer.data.connectivity.ConnectivityDataSource
 import com.smartlte.optimizer.data.telephony.TelephonyDataSource
-import com.smartlte.optimizer.domain.model.CellSnapshot
+import com.smartlte.optimizer.domain.model.HomeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -15,16 +16,17 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
-    private val source = TelephonyDataSource(app)
-    private val _state = MutableStateFlow<CellSnapshot?>(null)
-    val state: StateFlow<CellSnapshot?> = _state.asStateFlow()
+    private val cellSource = TelephonyDataSource(app)
+    private val connSource = ConnectivityDataSource(app)
+    private val _state = MutableStateFlow<HomeState?>(null)
+    val state: StateFlow<HomeState?> = _state.asStateFlow()
     private var job: Job? = null
 
     fun start() {
         if (job?.isActive == true) return
         job = viewModelScope.launch(Dispatchers.Default) {
             while (isActive) {
-                _state.value = source.read()
+                _state.value = HomeState(cellSource.read(), connSource.read())
                 delay(3000)
             }
         }

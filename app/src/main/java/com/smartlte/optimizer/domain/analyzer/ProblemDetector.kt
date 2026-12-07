@@ -5,6 +5,7 @@ import com.smartlte.optimizer.domain.model.HomeState
 import com.smartlte.optimizer.domain.model.LteCell
 import com.smartlte.optimizer.domain.model.Problem
 import com.smartlte.optimizer.domain.model.ProblemType
+import com.smartlte.optimizer.domain.model.SpeedResult
 
 /**
  * Pure function over measured data. Congestion is never reported as CONFIRMED:
@@ -13,10 +14,15 @@ import com.smartlte.optimizer.domain.model.ProblemType
  */
 object ProblemDetector {
 
-    fun detect(current: HomeState, history: List<HomeState>): List<Problem> {
+    fun detect(
+        current: HomeState,
+        history: List<HomeState>,
+        speed: SpeedResult? = null
+    ): List<Problem> {
         val out = mutableListOf<Problem>()
         val conn = current.connectivity
         val c = current.cell.serving
+        val slowDownload = speed?.downloadMbps?.let { it < SLOW_DOWNLOAD_MBPS } == true
 
         if (conn.transport == null || conn.hasInternet == false) {
             out += Problem(
@@ -56,7 +62,9 @@ object ProblemDetector {
                 out += Problem(
                     ProblemType.POSSIBLE_CONGESTION, Certainty.POSSIBLE,
                     "احتمال شلوغی دکل",
-                    "سیگنال قوی ولی RSRQ پایین ($rsrq dB). برای قطعی شدن به تست سرعت نیاز است."
+                    "سیگنال قوی ولی RSRQ پایین ($rsrq dB). " +
+                        if (slowDownload) "تست سرعت هم پایین بود، پس احتمال شلوغی بیشتر است ولی هنوز قطعی نیست."
+                        else "برای بررسی بیشتر، تست سرعت بگیرید."
                 )
             }
         }
@@ -80,8 +88,27 @@ object ProblemDetector {
                 "وضعیت اینترنت در بازه اخیر $flaps بار تغییر کرد."
             )
         }
+        val dl = speed?.downloadMbps
+        if (dl != null && dl < SLOW_DOWNLOAD_MBPS) {
+            out += Problem(
+                ProblemType.SLOW_DOWNLOAD, Certainty.CONFIRMED,
+                "سرعت دانلود پایین",
+                "سرعت اندازه‌گیری‌شده ${"%.1f".format(java.util.Locale.US, dl)} Mbps است."
+            )
+        }
+        val ping = speed?.pingMs
+        if (ping != null && ping > HIGH_LATENCY_MS) {
+            out += Problem(
+                ProblemType.HIGH_LATENCY, Certainty.CONFIRMED,
+                "تأخیر زیاد",
+                "Ping برابر ${"%.0f".format(java.util.Locale.US, ping)} ms است."
+            )
+        }
         return out
     }
+
+    private const val SLOW_DOWNLOAD_MBPS = 3.0
+    private const val HIGH_LATENCY_MS = 150.0
 
     private fun cellKey(c: LteCell): String? = when {
         c.eci != null -> c.eci.toString()

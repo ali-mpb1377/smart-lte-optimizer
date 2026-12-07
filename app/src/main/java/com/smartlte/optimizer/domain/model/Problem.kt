@@ -2,7 +2,7 @@ package com.smartlte.optimizer.domain.model
 
 enum class ProblemType {
     WEAK_SIGNAL, LOW_QUALITY, INTERFERENCE, POSSIBLE_CONGESTION,
-    UNSTABLE_CELL, INTERNET_FLAPPING, NO_INTERNET
+    UNSTABLE_CELL, INTERNET_FLAPPING, NO_INTERNET, SLOW_DOWNLOAD, HIGH_LATENCY
 }
 
 /** CONFIRMED = directly shown by measured data. POSSIBLE = inferred, needs more data. */

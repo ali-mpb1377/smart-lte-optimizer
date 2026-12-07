@@ -79,6 +79,19 @@ object OptimizationEngine {
                 "اگر ثابت هستید، نقطه دیگری از خانه را امتحان کنید. تداوم مشکل را به اپراتور گزارش دهید."
             )
         }
+        if (ProblemType.SLOW_DOWNLOAD in types && ProblemType.WEAK_SIGNAL !in types) {
+            out += Advice(
+                "سرعت پایین با سیگنال قابل‌قبول",
+                "علت می‌تواند شلوغی یا محدودیت اپراتور باشد. در ساعت دیگری هم تست بگیرید و نتیجه را مقایسه کنید."
+            )
+        }
+        if (ProblemType.HIGH_LATENCY in types && state.connectivity.vpnActive == true) {
+            out += Advice(
+                "تأخیر زیاد همراه با VPN",
+                "بخشی از تأخیر می‌تواند از مسیر VPN باشد. بدون VPN هم تست بگیرید.",
+                SettingsTarget.VPN
+            )
+        }
         return out
     }
 }

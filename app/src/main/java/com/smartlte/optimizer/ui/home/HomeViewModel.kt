@@ -4,10 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartlte.optimizer.data.connectivity.ConnectivityDataSource
+import com.smartlte.optimizer.data.speedtest.SpeedStore
 import com.smartlte.optimizer.data.telephony.TelephonyDataSource
 import com.smartlte.optimizer.domain.analyzer.ProblemDetector
 import com.smartlte.optimizer.domain.model.HomeState
 import com.smartlte.optimizer.domain.model.OptimizationReport
+import com.smartlte.optimizer.domain.model.SpeedResult
 import com.smartlte.optimizer.domain.optimizer.OptimizationEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,6 +40,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun readNow(): HomeState = withContext(Dispatchers.Default) {
         HomeState(cellSource.read(), connSource.read())
     }
+
+    /** Only a speed test from the last 10 minutes is relevant to the current state. */
+    private fun recentSpeed(): SpeedResult? =
+        SpeedStore.last.value?.takeIf { System.currentTimeMillis() - it.timestampMs < 10 * 60_000L }
 
     private fun record(s: HomeState) {
         _state.value = s
@@ -75,7 +81,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 sample()
                 val before = history.last()
-                val problems = ProblemDetector.detect(before, history.toList())
+                val problems = ProblemDetector.detect(before, history.toList(), recentSpeed())
                 _report.value = OptimizationReport(
                     before, problems, OptimizationEngine.advise(before, problems), null, null
                 )
@@ -95,7 +101,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 val after = history.last()
                 _report.value = r.copy(
                     after = after,
-                    problemsAfter = ProblemDetector.detect(after, history.toList())
+                    problemsAfter = ProblemDetector.detect(after, history.toList(), recentSpeed())
                 )
             } finally {
                 _running.value = false

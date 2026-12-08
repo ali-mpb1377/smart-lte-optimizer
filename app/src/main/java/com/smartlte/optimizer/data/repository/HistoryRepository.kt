@@ -6,6 +6,8 @@ import com.smartlte.optimizer.data.local.HistoryDao
 import com.smartlte.optimizer.data.local.OptimizationRunEntity
 import com.smartlte.optimizer.data.local.SignalSampleEntity
 import com.smartlte.optimizer.data.local.SpeedTestEntity
+import com.smartlte.optimizer.data.local.SpotMeasurementEntity
+import com.smartlte.optimizer.domain.analyzer.AggregatedSignal
 import com.smartlte.optimizer.domain.model.CellSnapshot
 import com.smartlte.optimizer.domain.model.LteCell
 import com.smartlte.optimizer.domain.model.OptimizationReport
@@ -37,6 +39,10 @@ class HistoryRepository(private val dao: HistoryDao) {
         dao.updateRun(Mappers.withAfter(run, report))
     }
 
+    fun spots(limit: Int = 300): Flow<List<SpotMeasurementEntity>> = dao.recentSpots(limit)
+    suspend fun saveSpot(e: SpotMeasurementEntity) { dao.insertSpot(e) }
+    suspend fun deleteSpot(id: Long) = dao.deleteSpot(id)
+
     suspend fun pruneOld(days: Int = 30) {
         dao.deleteSamplesBefore(System.currentTimeMillis() - days * 86_400_000L)
     }
@@ -45,6 +51,7 @@ class HistoryRepository(private val dao: HistoryDao) {
         dao.clearSamples()
         dao.clearSpeedTests()
         dao.clearRuns()
+        dao.clearSpots()
     }
 
     companion object {
@@ -68,6 +75,13 @@ object Mappers {
         bytesUsed = r.bytesUsed,
         rsrp = c?.rsrp, rsrq = c?.rsrq, sinr = c?.sinr,
         bands = bands(c), eci = c?.eci, pci = c?.pci, networkType = networkType
+    )
+
+    fun spot(sessionId: Long, name: String, a: AggregatedSignal, r: SpeedResult) = SpotMeasurementEntity(
+        sessionId = sessionId, name = name, timestampMs = r.timestampMs,
+        rsrp = a.rsrp, rsrq = a.rsrq, sinr = a.sinr, bands = a.bands, eci = a.eci, pci = a.pci,
+        downloadMbps = r.downloadMbps, uploadMbps = r.uploadMbps,
+        pingMs = r.pingMs, jitterMs = r.jitterMs, bytesUsed = r.bytesUsed
     )
 
     fun run(report: OptimizationReport): OptimizationRunEntity {

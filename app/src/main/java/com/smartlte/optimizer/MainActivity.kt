@@ -21,6 +21,7 @@ import com.smartlte.optimizer.ui.cells.CellsScreen
 import com.smartlte.optimizer.ui.history.HistoryScreen
 import com.smartlte.optimizer.ui.home.HomeScreen
 import com.smartlte.optimizer.ui.speedtest.SpeedTestScreen
+import com.smartlte.optimizer.ui.spot.SpotScreen
 import com.smartlte.optimizer.ui.theme.SmartLteTheme
 
 class MainActivity : ComponentActivity() {
@@ -30,7 +31,9 @@ class MainActivity : ComponentActivity() {
             SmartLteTheme {
                 Surface(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
                     var tab by rememberSaveable { mutableIntStateOf(0) }
-                    val tabs = listOf("📡" to "شبکه", "🗼" to "باند و سلول", "⚡" to "تست سرعت", "📈" to "تاریخچه")
+                    val tabs = listOf(
+                        "📡" to "شبکه", "🗼" to "سلول", "⚡" to "سرعت", "🏠" to "نقطه", "📈" to "تاریخچه"
+                    )
                     Scaffold(
                         bottomBar = {
                             NavigationBar {
@@ -50,6 +53,7 @@ class MainActivity : ComponentActivity() {
                                 0 -> HomeScreen()
                                 1 -> CellsScreen()
                                 2 -> SpeedTestScreen()
+                                3 -> SpotScreen()
                                 else -> HistoryScreen()
                             }
                         }

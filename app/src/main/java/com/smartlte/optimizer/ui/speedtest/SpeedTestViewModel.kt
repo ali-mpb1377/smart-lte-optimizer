@@ -53,6 +53,7 @@ class SpeedTestViewModel(app: Application) : AndroidViewModel(app) {
 
     fun start(server: SpeedServer) {
         if (job?.isActive == true) return
+        SpeedStore.lastServer = server
         _ui.value = SpeedUiState(phase = SpeedPhase.PING)
         job = viewModelScope.launch {
             try {

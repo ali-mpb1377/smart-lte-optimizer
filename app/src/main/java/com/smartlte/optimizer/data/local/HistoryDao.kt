@@ -31,4 +31,12 @@ interface HistoryDao {
     @Query("DELETE FROM signal_samples") suspend fun clearSamples()
     @Query("DELETE FROM speed_tests") suspend fun clearSpeedTests()
     @Query("DELETE FROM optimization_runs") suspend fun clearRuns()
+
+    @Insert suspend fun insertSpot(e: SpotMeasurementEntity): Long
+
+    @Query("SELECT * FROM spot_measurements ORDER BY timestampMs DESC LIMIT :limit")
+    fun recentSpots(limit: Int): Flow<List<SpotMeasurementEntity>>
+
+    @Query("DELETE FROM spot_measurements WHERE id = :id") suspend fun deleteSpot(id: Long)
+    @Query("DELETE FROM spot_measurements") suspend fun clearSpots()
 }

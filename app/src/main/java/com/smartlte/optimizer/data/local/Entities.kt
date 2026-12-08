@@ -54,3 +54,22 @@ data class OptimizationRunEntity(
     val afterInternet: Boolean? = null,
     val afterProblems: Int? = null
 )
+
+@Entity(tableName = "spot_measurements", indices = [Index("sessionId")])
+data class SpotMeasurementEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sessionId: Long,
+    val name: String,
+    val timestampMs: Long,
+    val rsrp: Int?,
+    val rsrq: Int?,
+    val sinr: Int?,
+    val bands: String?,
+    val eci: Int?,
+    val pci: Int?,
+    val downloadMbps: Double?,
+    val uploadMbps: Double?,
+    val pingMs: Double?,
+    val jitterMs: Double?,
+    val bytesUsed: Long
+)

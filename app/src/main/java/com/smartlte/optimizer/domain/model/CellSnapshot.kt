@@ -37,5 +37,9 @@ data class CellSnapshot(
     val rawCellCount: Int = 0,
     val rawNonLteCount: Int = 0,
     /** Is the system Location service on? null = unknown. */
-    val locationEnabled: Boolean? = null
+    val locationEnabled: Boolean? = null,
+    /** Where the serving cell came from: "CellInfo" or a fallback source. */
+    val servingSource: String? = null,
+    /** e.g. "Gsm×2, Wcdma×1" - types of all CellInfo entries the phone returned. */
+    val rawCellTypes: String? = null
 )

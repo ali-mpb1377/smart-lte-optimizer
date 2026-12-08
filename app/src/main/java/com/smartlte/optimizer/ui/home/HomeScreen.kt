@@ -100,6 +100,12 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
                         color = levelColor(level)
                     )
                     Text("بر اساس RSRP: ${serving?.rsrp?.let { "$it dBm" } ?: "Unknown"}")
+                    cell?.servingSource?.takeIf { it != "CellInfo" }?.let {
+                        Text(
+                            "منبع داده: $it (PCI، ECI و باند ممکن است Unknown باشند)",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                     Info("اپراتور", cell?.operatorName)
                     Info("نوع شبکه", cell?.networkType)
                     Info("Band", serving?.bands?.takeIf { it.isNotEmpty() }?.joinToString { "B$it" })
@@ -203,6 +209,7 @@ private fun NoCellCard(cell: CellSnapshot) {
             Text("چرا سیگنال Unknown است؟", style = MaterialTheme.typography.titleMedium)
             Text("مجوزها داده شده‌اند ولی گوشی سلول LTE سرویس‌دهنده‌ای گزارش نکرد.")
             Text("سلول‌های گزارش‌شده توسط گوشی: ${cell.rawCellCount} (LTE: $lte، غیر LTE: ${cell.rawNonLteCount})")
+            cell.rawCellTypes?.let { Text("نوع سلول‌ها: $it") }
             when (cell.locationEnabled) {
                 false -> {
                     Text("سرویس موقعیت‌یابی (Location) خاموش است؛ بعضی گوشی‌ها در این حالت اطلاعات سلول نمی‌دهند.")

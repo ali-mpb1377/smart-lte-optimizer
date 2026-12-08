@@ -13,13 +13,24 @@ android {
         applicationId = "com.smartlte.optimizer"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI sets GITHUB_RUN_NUMBER, so every build is newer than the previous one.
+        // Android only allows an in-place update when versionCode increases.
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = run
+        versionName = "1.0.$run"
     }
 
     // Release signing comes from environment variables (set by GitHub Actions secrets).
     val keystorePath: String? = System.getenv("KEYSTORE_FILE")
     signingConfigs {
+        // Fixed key committed to the repo: every CI build is signed with the SAME key,
+        // so a new APK installs over the old one (a fresh random key per build would not).
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (keystorePath != null) {
             create("release") {
                 storeFile = file(keystorePath)

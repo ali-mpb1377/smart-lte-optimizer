@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -64,7 +65,21 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Text("هوشمند آنتن", style = MaterialTheme.typography.headlineMedium) }
+        item {
+            val context = LocalContext.current
+            val version = remember {
+                try {
+                    @Suppress("DEPRECATION")
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            Column {
+                Text("هوشمند آنتن", style = MaterialTheme.typography.headlineMedium)
+                if (version != null) Text("نسخه $version", style = MaterialTheme.typography.bodySmall)
+            }
+        }
 
         if (cell?.missingPermissions?.isNotEmpty() == true) {
             item {

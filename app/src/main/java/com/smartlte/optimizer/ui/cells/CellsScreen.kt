@@ -14,6 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -100,6 +104,33 @@ fun CellsScreen(vm: CellsViewModel = viewModel()) {
         }
 
         Section("قفل باند / قفل سلول") {
+            val context = LocalContext.current
+            var engineerMsg by remember { mutableStateOf<String?>(null) }
+            val currentBand = serving?.bands?.firstOrNull()?.let { "B$it" } ?: "Unknown"
+            Text("باند فعلی شما: $currentBand. قبل از هر تغییر آن را یادداشت کنید.")
+            Button(
+                onClick = {
+                    engineerMsg = EngineerMenu.messageFor(
+                        EngineerMenu.openMediaTek(context), EngineerMenu.MTK_CODE
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("منوی مهندسی MediaTek (Band Mode)") }
+            Button(
+                onClick = {
+                    engineerMsg = EngineerMenu.messageFor(
+                        EngineerMenu.openPhoneInfo(context), EngineerMenu.PHONE_INFO_CODE
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("اطلاعات تلفن (Phone info، کد 4636)") }
+            engineerMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Text(
+                "این‌ها فقط میانبرند: منو را باز می‌کنند و تغییر را خودتان آنجا انجام می‌دهید. " +
+                    "MediaTek: Telephony ← Band Mode. اطلاعات تلفن: انتخاب نوع شبکه ترجیحی (مثلاً LTE only). " +
+                    "روی همه گوشی‌ها باز نمی‌شوند و گزینه‌های ناشناس را تغییر ندهید.",
+                style = MaterialTheme.typography.bodySmall
+            )
             Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
                 Text("قفل باند (غیرقابل اجرا)")
             }

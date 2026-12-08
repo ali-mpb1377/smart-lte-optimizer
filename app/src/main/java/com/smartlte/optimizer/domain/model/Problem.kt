@@ -16,7 +16,7 @@ data class Problem(
 )
 
 /** Android settings screens we can open (we cannot change these ourselves). */
-enum class SettingsTarget { WIRELESS, APN, VPN, NETWORK_OPERATOR }
+enum class SettingsTarget { WIRELESS, APN, VPN, NETWORK_OPERATOR, LOCATION }
 
 data class Advice(
     val title: String,

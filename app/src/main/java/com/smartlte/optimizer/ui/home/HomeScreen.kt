@@ -28,7 +28,10 @@ import com.smartlte.optimizer.domain.analyzer.SignalLevel
 import com.smartlte.optimizer.domain.analyzer.SignalQuality
 import com.smartlte.optimizer.domain.model.ConnectivityInfo
 import com.smartlte.optimizer.domain.model.DataSaver
+import com.smartlte.optimizer.domain.model.CellSnapshot
 import com.smartlte.optimizer.domain.model.LteCell
+import com.smartlte.optimizer.domain.model.SettingsTarget
+import androidx.compose.ui.platform.LocalContext
 
 private fun levelColor(l: SignalLevel) = when (l) {
     SignalLevel.EXCELLENT -> Color(0xFF2E7D32)
@@ -79,6 +82,10 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
                     }
                 }
             }
+        }
+
+        if (cell != null && cell.missingPermissions.isEmpty() && cell.serving == null) {
+            item { NoCellCard(cell) }
         }
 
         // Summary
@@ -183,6 +190,36 @@ private fun Info(label: String, value: String?, level: SignalLevel? = null) {
             Text("$value (${level.label})", color = levelColor(level))
         } else {
             Text(value)
+        }
+    }
+}
+
+@Composable
+private fun NoCellCard(cell: CellSnapshot) {
+    val context = LocalContext.current
+    val lte = cell.rawCellCount - cell.rawNonLteCount
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("چرا سیگنال Unknown است؟", style = MaterialTheme.typography.titleMedium)
+            Text("مجوزها داده شده‌اند ولی گوشی سلول LTE سرویس‌دهنده‌ای گزارش نکرد.")
+            Text("سلول‌های گزارش‌شده توسط گوشی: ${cell.rawCellCount} (LTE: $lte، غیر LTE: ${cell.rawNonLteCount})")
+            when (cell.locationEnabled) {
+                false -> {
+                    Text("سرویس موقعیت‌یابی (Location) خاموش است؛ بعضی گوشی‌ها در این حالت اطلاعات سلول نمی‌دهند.")
+                    Button(onClick = { openSettings(context, SettingsTarget.LOCATION) }) {
+                        Text("باز کردن تنظیمات موقعیت")
+                    }
+                }
+                true -> Text("سرویس موقعیت‌یابی روشن است.")
+                null -> Unit
+            }
+            if (cell.rawCellCount == 0) {
+                Text("گوشی هیچ سلولی نداد. این معمولاً به محدودیت سیستم (مثلاً MIUI) یا خاموش بودن Location برمی‌گردد.")
+            } else if (lte == 0) {
+                Text("فقط سلول غیر LTE (مثلاً 5G) گزارش شد؛ این نسخه فقط LTE را می‌خواند.")
+            } else {
+                Text("سلول LTE گزارش شد ولی هیچ‌کدام به‌عنوان سلول اصلی علامت نخورده بود.")
+            }
         }
     }
 }

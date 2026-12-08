@@ -32,5 +32,10 @@ data class CellSnapshot(
     val neighbors: List<LteCell>,
     val missingPermissions: List<String>,
     /** Secondary serving cells (Carrier Aggregation) when the modem reports them. */
-    val secondaryServing: List<LteCell> = emptyList()
+    val secondaryServing: List<LteCell> = emptyList(),
+    /** Diagnostics: how many CellInfo entries the phone returned (all types) and how many were not LTE. */
+    val rawCellCount: Int = 0,
+    val rawNonLteCount: Int = 0,
+    /** Is the system Location service on? null = unknown. */
+    val locationEnabled: Boolean? = null
 )

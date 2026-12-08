@@ -11,6 +11,7 @@ fun openSettings(context: Context, target: SettingsTarget) {
         SettingsTarget.APN -> Settings.ACTION_APN_SETTINGS
         SettingsTarget.VPN -> Settings.ACTION_VPN_SETTINGS
         SettingsTarget.NETWORK_OPERATOR -> Settings.ACTION_NETWORK_OPERATOR_SETTINGS
+        SettingsTarget.LOCATION -> Settings.ACTION_LOCATION_SOURCE_SETTINGS
     }
     try {
         context.startActivity(Intent(action))

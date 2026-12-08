@@ -3,11 +3,16 @@ package com.smartlte.optimizer.data.telephony
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.Build
 import android.telephony.CellInfo
 import android.telephony.CellInfoLte
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import com.smartlte.optimizer.domain.model.CellSnapshot
 import com.smartlte.optimizer.domain.model.LteCell
 import com.smartlte.optimizer.util.LteBands
@@ -29,11 +34,9 @@ class TelephonyDataSource(private val context: Context) {
             try { networkTypeName(tm.dataNetworkType) } catch (e: SecurityException) { null }
         } else null
 
-        val lteCells = if (granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
-            try {
-                tm.allCellInfo.orEmpty().filterIsInstance<CellInfoLte>().map { it.toLteCell() }
-            } catch (e: SecurityException) { emptyList() }
-        } else emptyList()
+        val allInfo: List<CellInfo> =
+            if (granted(Manifest.permission.ACCESS_FINE_LOCATION)) fetchCellInfo() else emptyList()
+        val lteCells = allInfo.filterIsInstance<CellInfoLte>().map { it.toLteCell() }
 
         val serving = lteCells.firstOrNull { it.connectionStatus == CellInfo.CONNECTION_PRIMARY_SERVING }
             ?: lteCells.firstOrNull {
@@ -50,8 +53,45 @@ class TelephonyDataSource(private val context: Context) {
                 c !== serving && !c.registered && secondary.none { it === c }
             },
             missingPermissions = missing,
-            secondaryServing = secondary
+            secondaryServing = secondary,
+            rawCellCount = allInfo.size,
+            rawNonLteCount = allInfo.size - lteCells.size,
+            locationEnabled = locationEnabled()
         )
+    }
+
+    /** Asks the modem for fresh data first (API 29+); falls back to the cached list. */
+    private fun fetchCellInfo(): List<CellInfo> {
+        val fresh = requestFresh()
+        if (!fresh.isNullOrEmpty()) return fresh
+        return try { tm.allCellInfo.orEmpty() } catch (e: SecurityException) { emptyList() }
+    }
+
+    private fun requestFresh(): List<CellInfo>? {
+        val latch = CountDownLatch(1)
+        val result = AtomicReference<List<CellInfo>?>(null)
+        return try {
+            tm.requestCellInfoUpdate(Executor { it.run() }, object : TelephonyManager.CellInfoCallback() {
+                override fun onCellInfo(cellInfo: MutableList<CellInfo>) {
+                    result.set(cellInfo.toList())
+                    latch.countDown()
+                }
+
+                override fun onError(errorCode: Int, detail: Throwable?) {
+                    latch.countDown()
+                }
+            })
+            latch.await(2, TimeUnit.SECONDS)
+            result.get()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun locationEnabled(): Boolean? = try {
+        context.getSystemService(LocationManager::class.java)?.isLocationEnabled
+    } catch (e: Exception) {
+        null
     }
 
     private fun Int.orNull(): Int? = if (this == CellInfo.UNAVAILABLE) null else this

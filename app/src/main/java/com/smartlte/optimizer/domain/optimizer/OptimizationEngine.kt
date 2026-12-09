@@ -70,13 +70,13 @@ object OptimizationEngine {
         if (ProblemType.POSSIBLE_CONGESTION in types) {
             out += Advice(
                 "احتمال شلوغی",
-                "در ساعت یا نقطه دیگری تست کنید. با تست سرعت (مرحله بعد) قطعی‌تر می‌شود."
+                "در ساعت یا جای دیگری تست کنید. با تست سرعت، تشخیص دقیق‌تر می‌شود."
             )
         }
         if (ProblemType.UNSTABLE_CELL in types) {
             out += Advice(
-                "تغییر مکرر سلول",
-                "اگر ثابت هستید، نقطه دیگری از خانه را امتحان کنید. تداوم مشکل را به اپراتور گزارش دهید."
+                "تغییر مکرر آنتن",
+                "اگر ثابت هستید، جای دیگری از خانه را امتحان کنید. تداوم مشکل را به اپراتور گزارش دهید."
             )
         }
         if (ProblemType.SLOW_DOWNLOAD in types && ProblemType.WEAK_SIGNAL !in types) {

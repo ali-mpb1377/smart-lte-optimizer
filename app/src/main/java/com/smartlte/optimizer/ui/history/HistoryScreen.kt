@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -24,10 +23,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.smartlte.optimizer.data.local.OptimizationRunEntity
 import com.smartlte.optimizer.data.local.SpeedTestEntity
+import com.smartlte.optimizer.ui.components.AppCard
+import com.smartlte.optimizer.ui.components.Hint
+import com.smartlte.optimizer.ui.components.SectionTitle
 import com.smartlte.optimizer.util.ChartMath
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -50,17 +53,20 @@ fun HistoryScreen(vm: HistoryViewModel = viewModel()) {
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("تاریخچه", style = MaterialTheme.typography.headlineMedium)
-        Text("داده‌ها فقط روی همین گوشی ذخیره می‌شوند. نمونه‌های سیگنال هر ۳۰ ثانیه (فقط وقتی اپ باز است) ثبت و بعد از ۳۰ روز حذف می‌شوند.")
+        Text("تاریخچه", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Hint(
+            "همه داده‌ها فقط روی همین گوشی ذخیره می‌شوند. سیگنال هر 30 ثانیه (فقط وقتی اپ باز است) ثبت " +
+                "و بعد از 30 روز حذف می‌شود."
+        )
 
         ChartCard(
-            "RSRP (dBm)", s.map { it.rsrp?.toDouble() },
+            "قدرت سیگنال (RSRP، dBm)", s.map { it.rsrp?.toDouble() },
             s.firstOrNull()?.timestampMs, s.lastOrNull()?.timestampMs
         )
         ChartCard(
-            "SINR (dB)", s.map { it.sinr?.toDouble() },
+            "نسبت سیگنال به نویز (SINR، dB)", s.map { it.sinr?.toDouble() },
             s.firstOrNull()?.timestampMs, s.lastOrNull()?.timestampMs
         )
         ChartCard(
@@ -68,12 +74,12 @@ fun HistoryScreen(vm: HistoryViewModel = viewModel()) {
             sp.firstOrNull()?.timestampMs, sp.lastOrNull()?.timestampMs
         )
 
-        Text("تست‌های سرعت", style = MaterialTheme.typography.titleMedium)
-        if (speeds.isEmpty()) Text("هنوز تستی ثبت نشده.")
+        Text("تست‌های سرعت", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        if (speeds.isEmpty()) Hint("هنوز تستی ثبت نشده.")
         speeds.take(10).forEach { SpeedCard(it) }
 
-        Text("بهبود شبکه (قبل و بعد)", style = MaterialTheme.typography.titleMedium)
-        if (runs.isEmpty()) Text("هنوز موردی ثبت نشده.")
+        Text("بهبود شبکه (قبل و بعد)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        if (runs.isEmpty()) Hint("هنوز موردی ثبت نشده.")
         runs.take(10).forEach { RunCard(it) }
 
         OutlinedButton(
@@ -86,7 +92,7 @@ fun HistoryScreen(vm: HistoryViewModel = viewModel()) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("پاک کردن تاریخچه") },
-            text = { Text("همه نمونه‌های سیگنال، تست‌های سرعت و گزارش‌ها حذف می‌شوند.") },
+            text = { Text("همه نمونه‌های سیگنال، تست‌های سرعت، جاهای اندازه‌گیری‌شده و گزارش‌ها حذف می‌شوند.") },
             confirmButton = { Button(onClick = { confirmClear = false; vm.clearAll() }) { Text("حذف") } },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("انصراف") } }
         )
@@ -95,23 +101,21 @@ fun HistoryScreen(vm: HistoryViewModel = viewModel()) {
 
 @Composable
 private fun ChartCard(title: String, values: List<Double?>, firstMs: Long?, lastMs: Long?) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            val nonNull = values.filterNotNull()
-            if (nonNull.size < 2) {
-                Text("داده کافی نیست (حداقل ۲ نمونه لازم است).")
-            } else {
-                LineChart(values)
+    AppCard {
+        SectionTitle(title)
+        val nonNull = values.filterNotNull()
+        if (nonNull.size < 2) {
+            Hint("داده کافی نیست (حداقل 2 نمونه لازم است). چند دقیقه اپ را باز نگه دارید.")
+        } else {
+            LineChart(values)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("کمترین: ${String.format(Locale.US, "%.1f", nonNull.min())}")
+                Text("بیشترین: ${String.format(Locale.US, "%.1f", nonNull.max())}")
+            }
+            if (firstMs != null && lastMs != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("min ${String.format(Locale.US, "%.1f", nonNull.min())}")
-                    Text("max ${String.format(Locale.US, "%.1f", nonNull.max())}")
-                }
-                if (firstMs != null && lastMs != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(time(firstMs), style = MaterialTheme.typography.bodySmall)
-                        Text(time(lastMs), style = MaterialTheme.typography.bodySmall)
-                    }
+                    Hint(time(firstMs))
+                    Hint(time(lastMs))
                 }
             }
         }
@@ -156,26 +160,22 @@ private fun LineChart(values: List<Double?>) {
 
 @Composable
 private fun SpeedCard(t: SpeedTestEntity) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("${time(t.timestampMs)} · ${t.serverName}", style = MaterialTheme.typography.titleSmall)
-            Text("Download ${num(t.downloadMbps, "Mbps")} · Upload ${num(t.uploadMbps, "Mbps")}")
-            Text("Ping ${num(t.pingMs, "ms")} · Jitter ${num(t.jitterMs, "ms")}")
-            Text("RSRP ${int(t.rsrp, "dBm")} · Band ${t.bands ?: "Unknown"} · ${t.networkType ?: "Unknown"}")
-        }
+    AppCard {
+        Text("${time(t.timestampMs)} · ${t.serverName}", fontWeight = FontWeight.Bold)
+        Text("دانلود ${num(t.downloadMbps, "Mbps")}  ·  آپلود ${num(t.uploadMbps, "Mbps")}")
+        Hint("Ping ${num(t.pingMs, "ms")}  ·  Jitter ${num(t.jitterMs, "ms")}")
+        Hint("RSRP ${int(t.rsrp, "dBm")}  ·  باند ${t.bands ?: "Unknown"}  ·  ${t.networkType ?: "Unknown"}")
     }
 }
 
 @Composable
 private fun RunCard(r: OptimizationRunEntity) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(time(r.timestampMs), style = MaterialTheme.typography.titleSmall)
-            RunRow("RSRP", int(r.beforeRsrp, "dBm"), r.afterTimestampMs?.let { int(r.afterRsrp, "dBm") })
-            RunRow("SINR", int(r.beforeSinr, "dB"), r.afterTimestampMs?.let { int(r.afterSinr, "dB") })
-            RunRow("تعداد مشکل", r.beforeProblems.toString(), r.afterProblems?.toString())
-            if (r.afterTimestampMs == null) Text("بررسی مجدد انجام نشده.", style = MaterialTheme.typography.bodySmall)
-        }
+    AppCard {
+        Text(time(r.timestampMs), fontWeight = FontWeight.Bold)
+        RunRow("قدرت سیگنال (RSRP)", int(r.beforeRsrp, "dBm"), r.afterTimestampMs?.let { int(r.afterRsrp, "dBm") })
+        RunRow("نسبت به نویز (SINR)", int(r.beforeSinr, "dB"), r.afterTimestampMs?.let { int(r.afterSinr, "dB") })
+        RunRow("تعداد مشکل", r.beforeProblems.toString(), r.afterProblems?.toString())
+        if (r.afterTimestampMs == null) Hint("بررسی مجدد انجام نشده.")
     }
 }
 
@@ -183,6 +183,6 @@ private fun RunCard(r: OptimizationRunEntity) {
 private fun RunRow(label: String, before: String, after: String?) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label)
-        Text("قبل: $before  |  بعد: ${after ?: "—"}")
+        Text("قبل: $before   بعد: ${after ?: "—"}")
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -29,12 +30,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             SmartLteTheme {
-                Surface(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                Surface(
+                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     var tab by rememberSaveable { mutableIntStateOf(0) }
                     val tabs = listOf(
-                        "📡" to "شبکه", "🗼" to "سلول", "⚡" to "سرعت", "🏠" to "نقطه", "📈" to "تاریخچه"
+                        "📡" to "شبکه", "🗼" to "آنتن", "⚡" to "سرعت", "🏠" to "بهترین جا", "📈" to "تاریخچه"
                     )
                     Scaffold(
+                        containerColor = MaterialTheme.colorScheme.background,
                         bottomBar = {
                             NavigationBar {
                                 tabs.forEachIndexed { i, (icon, label) ->

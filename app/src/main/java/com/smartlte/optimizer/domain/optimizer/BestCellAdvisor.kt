@@ -50,18 +50,18 @@ object BestCellAdvisor {
         val ca = CaInfo(caKnown, snap.secondaryServing)
 
         if (serving == null) {
-            messages += "سلول سرویس‌دهنده شناسایی نشد (مجوزها یا پشتیبانی دستگاه را بررسی کنید)."
+            messages += "آنتن فعلی شناسایی نشد (مجوزها یا پشتیبانی دستگاه را بررسی کنید)."
             return CellAnalysis(bands, null, null, ca, messages)
         }
 
         val sRsrp = serving.rsrp
         var stronger: LteCell? = null
         if (sRsrp == null) {
-            messages += "RSRP سلول فعلی Unknown است؛ مقایسه با سلول‌های مجاور ممکن نیست."
+            messages += "قدرت سیگنال آنتن فعلی (RSRP) Unknown است؛ مقایسه با آنتن‌های اطراف ممکن نیست."
         } else if (neighbors.isEmpty()) {
-            messages += "سلول مجاوری گزارش نشد. این معمولاً محدودیت مودم یا دستگاه است، نه خطای اپ."
+            messages += "آنتن اطرافی گزارش نشد. این معمولاً محدودیت مودم یا دستگاه است، نه خطای اپ."
         } else if (neighbors.none { it.rsrp != null }) {
-            messages += "سلول‌های مجاور سیگنال گزارش نکرده‌اند؛ مقایسه ممکن نیست."
+            messages += "آنتن‌های اطراف سیگنال گزارش نکرده‌اند؛ مقایسه ممکن نیست."
         } else {
             stronger = neighbors
                 .filter { (it.rsrp ?: Int.MIN_VALUE) >= sRsrp + HYSTERESIS_DB }
@@ -69,10 +69,10 @@ object BestCellAdvisor {
             if (stronger != null) {
                 val diff = (stronger.rsrp ?: sRsrp) - sRsrp
                 val band = stronger.bands.firstOrNull()?.let { "B$it" } ?: "Unknown"
-                messages += "سلول مجاور PCI ${stronger.pci ?: "Unknown"} (Band $band) حدود $diff dB قوی‌تر از سلول فعلی است. " +
-                    "انتخاب سلول با مودم و شبکه است؛ اپ نمی‌تواند گوشی را به آن وصل کند."
+                messages += "آنتن اطراف با PCI ${stronger.pci ?: "Unknown"} (Band $band) حدود $diff dB قوی‌تر از آنتن فعلی است. " +
+                    "انتخاب آنتن با مودم و شبکه است؛ اپ نمی‌تواند گوشی را به آن وصل کند."
             } else {
-                messages += "سلول فعلی از سلول‌های مجاور قابل مشاهده ضعیف‌تر نیست (آستانه $HYSTERESIS_DB dB)."
+                messages += "آنتن فعلی از آنتن‌های اطرافِ قابل مشاهده ضعیف‌تر نیست (آستانه $HYSTERESIS_DB dB)."
             }
         }
 
@@ -87,13 +87,13 @@ object BestCellAdvisor {
             historyBest = best
             val avg = String.format(Locale.US, "%.1f", best.avgDownloadMbps)
             messages += if (best.key == CellKey.of(serving.eci, serving.pci)) {
-                "در تست‌های شما، سلول فعلی بهترین سرعت را داشته (میانگین $avg Mbps)."
+                "در تست‌های شما، آنتن فعلی بهترین سرعت را داشته (میانگین $avg Mbps)."
             } else {
-                "در تست‌های قبلی، سلول ${best.eci ?: "PCI ${best.pci}"} (Band ${best.bands ?: "Unknown"}) " +
+                "در تست‌های قبلی، آنتن ${best.eci ?: "PCI ${best.pci}"} (Band ${best.bands ?: "Unknown"}) " +
                     "سرعت بهتری داشته (میانگین $avg Mbps). سرعت به زمان و شلوغی هم بستگی دارد."
             }
         } else {
-            messages += "برای مقایسه سلول‌ها از روی سرعت، روی هر سلول حداقل $MIN_TESTS_PER_CELL تست سرعت لازم است."
+            messages += "برای مقایسه آنتن‌ها از روی سرعت، روی هر آنتن حداقل $MIN_TESTS_PER_CELL تست سرعت لازم است."
         }
 
         return CellAnalysis(bands, stronger, historyBest, ca, messages)

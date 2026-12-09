@@ -17,7 +17,7 @@ class SpotScorerTest {
     @Test fun needsTwoSpots() {
         val r = SpotScorer.rank(listOf(spot(1)))
         assertNull(r.best)
-        assertTrue(r.messages.any { "۲ نقطه" in it })
+        assertTrue(r.messages.any { "2 جا" in it })
     }
 
     @Test fun picksClearlyBetterSpot() {
@@ -53,7 +53,7 @@ class SpotScorerTest {
 
     @Test fun differentCellsAreMentioned() {
         val r = SpotScorer.rank(listOf(spot(1, eci = 1), spot(2, eci = 2)))
-        assertTrue(r.messages.any { "سلول" in it })
+        assertTrue(r.messages.any { "آنتن" in it })
     }
 
     @Test fun medianOddEvenEmpty() {

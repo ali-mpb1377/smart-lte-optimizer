@@ -41,7 +41,7 @@ object ProblemDetector {
             if (rsrp != null && rsrp < -100) {
                 out += Problem(
                     ProblemType.WEAK_SIGNAL, Certainty.CONFIRMED,
-                    "سیگنال ضعیف", "RSRP برابر $rsrp dBm است (ضعیف‌تر از -100)."
+                    "سیگنال ضعیف", "قدرت سیگنال (RSRP) برابر $rsrp dBm است؛ ضعیف‌تر از -100 dBm."
                 )
             }
             if ((rsrq != null && rsrq < -20) || (sinr != null && sinr < 0)) {
@@ -74,8 +74,8 @@ object ProblemDetector {
         if (keys.size >= 5 && cellChanges >= 3) {
             out += Problem(
                 ProblemType.UNSTABLE_CELL, Certainty.CONFIRMED,
-                "تغییر مکرر سلول",
-                "$cellChanges بار تغییر سلول در بازه اخیر ثبت شد. اگر در حال حرکت بوده‌اید طبیعی است."
+                "تغییر مکرر آنتن",
+                "$cellChanges بار تغییر آنتن در بازه اخیر ثبت شد. اگر در حال حرکت بوده‌اید طبیعی است."
             )
         }
 

@@ -34,7 +34,7 @@ class BestCellAdvisorTest {
     @Test fun noNeighborsGivesLimitationMessageNotInvention() {
         val a = BestCellAdvisor.analyze(snap(), emptyList())
         assertNull(a.strongerNeighbor)
-        assertTrue(a.messages.any { "مجاور" in it })
+        assertTrue(a.messages.any { "اطراف" in it })
     }
 
     @Test fun neighborsWithoutSignalCannotBeCompared() {

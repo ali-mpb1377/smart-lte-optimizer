@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -24,10 +24,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.smartlte.optimizer.domain.optimizer.ScoredSpot
+import com.smartlte.optimizer.ui.components.AppCard
+import com.smartlte.optimizer.ui.components.Hint
+import com.smartlte.optimizer.ui.components.SectionTitle
 import java.util.Locale
 
 private fun f(v: Double?, unit: String) =
@@ -44,44 +50,49 @@ fun SpotScreen(vm: SpotViewModel = viewModel()) {
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("بهترین نقطه آنتن", style = MaterialTheme.typography.headlineMedium)
+        Text("بهترین جای آنتن در خانه", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Hint("سیگنال در هر جای خانه فرق می‌کند. اینجا چند جا را امتحان می‌کنید تا بهترین جا مشخص شود.")
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppCard {
+            SectionTitle("چطور کار می‌کند؟")
+            Text("1. در جایی که می‌خواهید امتحان کنید بایستید و گوشی را ثابت نگه دارید.")
+            Text("2. یک نام برای آن جا بنویسید (مثلاً «اتاق خواب، کنار پنجره»).")
+            Text("3. «اندازه‌گیری این جا» را بزنید و صبر کنید.")
+            Text("4. همین کار را در حداقل 2 جای دیگر تکرار کنید تا مقایسه انجام شود.")
+        }
+
+        AppCard {
+            OutlinedTextField(
+                name, { name = it }, label = { Text("نام این جا") },
+                singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("شامل تست آپلود (مصرف بیشتر)")
+                Switch(checked = includeUpload, onCheckedChange = { includeUpload = it }, enabled = !busy)
+            }
+            Hint("سرور: ${vm.serverName} (همان سرور آخرین تست سرعت)")
+            if (!busy) {
+                Button(
+                    onClick = { showConsent = true },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                ) { Text("اندازه‌گیری این جا", fontWeight = FontWeight.Bold) }
+            } else {
                 Text(
-                    "در هر نقطه از خانه بایستید، گوشی را در همان حالت و ارتفاع ثابت نگه دارید، " +
-                        "نام نقطه را بنویسید و اندازه‌گیری کنید. بعد از ۲ نقطه یا بیشتر مقایسه انجام می‌شود."
+                    when (ui.phase) {
+                        SpotPhase.SIGNAL -> "در حال خواندن سیگنال (5 ثانیه)…"
+                        SpotPhase.SPEED -> "در حال تست سرعت: ${f(ui.liveMbps, "Mbps")}"
+                        SpotPhase.IDLE -> ""
+                    },
+                    style = MaterialTheme.typography.titleMedium
                 )
-                OutlinedTextField(
-                    name, { name = it }, label = { Text("نام نقطه (مثلاً اتاق خواب، کنار پنجره)") },
-                    singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("شامل تست آپلود (مصرف بیشتر)")
-                    Switch(checked = includeUpload, onCheckedChange = { includeUpload = it }, enabled = !busy)
-                }
-                Text("سرور: ${vm.serverName} (همان سرور آخرین تست سرعت)", style = MaterialTheme.typography.bodySmall)
-                if (!busy) {
-                    Button(
-                        onClick = { showConsent = true },
-                        modifier = Modifier.fillMaxWidth().height(56.dp)
-                    ) { Text("اندازه‌گیری این نقطه") }
-                } else {
-                    Text(
-                        when (ui.phase) {
-                            SpotPhase.SIGNAL -> "در حال خواندن سیگنال (۵ ثانیه)..."
-                            SpotPhase.SPEED -> "در حال تست سرعت: ${f(ui.liveMbps, "Mbps")}"
-                            SpotPhase.IDLE -> ""
-                        },
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    OutlinedButton(onClick = { vm.cancel() }) { Text("لغو") }
-                }
+                OutlinedButton(onClick = { vm.cancel() }) { Text("لغو") }
             }
         }
 
@@ -89,19 +100,21 @@ fun SpotScreen(vm: SpotViewModel = viewModel()) {
 
         val ranking = ui.ranking
         if (ranking != null) {
-            Text("نقاط این جلسه", style = MaterialTheme.typography.titleMedium)
+            Text("جاهای امتحان‌شده", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             if (ranking.best != null) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("⭐ بهترین نقطه", style = MaterialTheme.typography.titleSmall)
-                        Text(ranking.best.spot.name, style = MaterialTheme.typography.headlineSmall)
-                    }
+                AppCard(container = Color(0xFF2E7D32).copy(alpha = 0.12f)) {
+                    Hint("⭐ بهترین جا")
+                    Text(
+                        ranking.best.spot.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
             ranking.ranked.forEachIndexed { i, s ->
                 SpotCard(i + 1, s, s.spot.id == bestId, busy) { vm.delete(s.spot.id) }
             }
-            ranking.messages.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+            ranking.messages.forEach { Hint("• $it") }
         }
 
         OutlinedButton(onClick = { vm.newSession() }, enabled = !busy && ui.spots.isNotEmpty()) {
@@ -113,7 +126,7 @@ fun SpotScreen(vm: SpotViewModel = viewModel()) {
         val warnings = remember { vm.currentWarnings() }
         AlertDialog(
             onDismissRequest = { showConsent = false },
-            title = { Text("اندازه‌گیری نقطه") },
+            title = { Text("اندازه‌گیری این جا") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("این اندازه‌گیری حداکثر حدود ${vm.maxDataMb(includeUpload)} مگابایت اینترنت مصرف می‌کند و به سرور «${vm.serverName}» وصل می‌شود.")
@@ -131,18 +144,17 @@ fun SpotScreen(vm: SpotViewModel = viewModel()) {
 @Composable
 private fun SpotCard(rank: Int, s: ScoredSpot, isBest: Boolean, busy: Boolean, onDelete: () -> Unit) {
     val sp = s.spot
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                "#$rank ${if (isBest) "⭐ " else ""}${sp.name} · امتیاز: " +
-                    (s.score?.let { String.format(Locale.US, "%.0f", it) } ?: "Unknown"),
-                style = MaterialTheme.typography.titleSmall
-            )
-            Text("RSRP ${sp.rsrp?.let { "$it dBm" } ?: "Unknown"} · SINR ${sp.sinr?.let { "$it dB" } ?: "Unknown"}")
-            Text("Download ${f(sp.downloadMbps, "Mbps")} · Ping ${f(sp.pingMs, "ms")}")
-            Text("Band ${sp.bands ?: "Unknown"} · ECI ${sp.eci ?: "Unknown"}", style = MaterialTheme.typography.bodySmall)
-            if (!s.complete) Text("داده ناقص؛ در پیشنهاد نهایی حساب نمی‌شود.", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onDelete, enabled = !busy) { Text("حذف") }
-        }
+    AppCard {
+        Text(
+            "#$rank ${if (isBest) "⭐ " else ""}${sp.name}",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text("امتیاز: " + (s.score?.let { String.format(Locale.US, "%.0f از 100", it) } ?: "Unknown"))
+        Hint("قدرت سیگنال (RSRP): ${sp.rsrp?.let { "$it dBm" } ?: "Unknown"}  ·  SINR: ${sp.sinr?.let { "$it dB" } ?: "Unknown"}")
+        Hint("دانلود: ${f(sp.downloadMbps, "Mbps")}  ·  Ping: ${f(sp.pingMs, "ms")}")
+        Hint("باند: ${sp.bands ?: "Unknown"}  ·  شناسه آنتن (ECI): ${sp.eci ?: "Unknown"}")
+        if (!s.complete) Hint("داده ناقص است؛ در انتخاب بهترین جا حساب نمی‌شود.")
+        TextButton(onClick = onDelete, enabled = !busy) { Text("حذف") }
     }
 }

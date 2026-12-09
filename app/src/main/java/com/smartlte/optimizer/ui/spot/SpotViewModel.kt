@@ -88,7 +88,7 @@ class SpotViewModel(app: Application) : AndroidViewModel(app) {
         val w = mutableListOf<String>()
         if (c.transport == null) w += "اتصال فعالی وجود ندارد."
         if (c.vpnActive == true) w += "VPN فعال است؛ نتیجه، مسیر VPN را می‌سنجد، نه خود اتصال LTE."
-        if (c.transport == "Wi-Fi") w += "به Wi-Fi وصل هستید؛ برای سنجش آنتن LTE، Wi-Fi را خاموش کنید."
+        if (c.transport == "Wi-Fi") w += "به Wi-Fi وصل هستید؛ برای سنجش آنتن موبایل، Wi-Fi را خاموش کنید."
         return w
     }
 
@@ -109,7 +109,7 @@ class SpotViewModel(app: Application) : AndroidViewModel(app) {
     fun measure(name: String, includeUpload: Boolean) {
         if (job?.isActive == true) return
         val current = ui.value
-        val cleanName = name.trim().ifBlank { "نقطه ${current.spots.size + 1}" }
+        val cleanName = name.trim().ifBlank { "جای ${current.spots.size + 1}" }
         val server = SpeedStore.lastServer.let { if (includeUpload) it else it.copy(uploadUrl = null) }
 
         job = viewModelScope.launch {
@@ -136,11 +136,11 @@ class SpotViewModel(app: Application) : AndroidViewModel(app) {
                 repo.saveSpot(Mappers.spot(sid, cleanName, agg, r))
 
                 val note = when {
-                    cells.all { it == null } -> " (داده سلول در دسترس نبود؛ مجوزها را بررسی کنید)"
+                    cells.all { it == null } -> " (اطلاعات آنتن در دسترس نبود؛ مجوزها را بررسی کنید)"
                     r.errors.isNotEmpty() -> " (${r.errors.first()})"
                     else -> ""
                 }
-                busy.value = Busy(message = "نقطه «$cleanName» ذخیره شد$note")
+                busy.value = Busy(message = "«$cleanName» ذخیره شد$note")
             } catch (e: CancellationException) {
                 busy.value = Busy(message = "اندازه‌گیری لغو شد.")
                 throw e

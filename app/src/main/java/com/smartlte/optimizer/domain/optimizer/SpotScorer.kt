@@ -61,27 +61,27 @@ object SpotScorer {
         val messages = mutableListOf<String>()
 
         if (spots.size < 2) {
-            messages += "حداقل ۲ نقطه لازم است تا بتوان مقایسه کرد."
+            messages += "حداقل 2 جا لازم است تا بتوان مقایسه کرد."
             return SpotRanking(ranked, null, messages)
         }
 
         val pool = ranked.filter { it.complete && it.score != null }
         var best: ScoredSpot? = null
         if (pool.size < 2) {
-            messages += "حداقل ۲ نقطه با داده کامل (RSRP، سرعت دانلود و Ping) لازم است. " +
-                "نقاطی که یکی از این‌ها Unknown است در پیشنهاد نهایی حساب نمی‌شوند."
+            messages += "حداقل 2 جا با داده کامل (RSRP، سرعت دانلود و Ping) لازم است. " +
+                "جاهایی که یکی از این‌ها Unknown است در انتخاب نهایی حساب نمی‌شوند."
         } else {
             best = pool[0]
             val gap = pool[0].score!! - pool[1].score!!
             if (gap < CLOSE_POINTS) {
-                messages += "تفاوت دو نقطه برتر کم است (کمتر از ۵ امتیاز). ممکن است در عمل فرقی حس نکنید یا نوسان لحظه‌ای باشد."
+                messages += "تفاوت دو جای برتر کم است (کمتر از 5 امتیاز). ممکن است در عمل فرقی حس نکنید یا نوسان لحظه‌ای باشد."
             }
         }
 
-        messages += "امتیاز بر اساس سرعت دانلود (۴۰٪)، تأخیر (۲۰٪)، RSRP (۲۰٪) و SINR (۲۰٪) است. " +
+        messages += "امتیاز بر اساس سرعت دانلود (40%)، تأخیر (20%)، RSRP (20%) و SINR (20%) است. " +
             "اگر مقداری Unknown باشد، وزن بقیه تقسیم می‌شود."
         if (spots.mapNotNull { it.eci }.distinct().size >= 2) {
-            messages += "در نقاط مختلف به سلول‌های متفاوتی وصل شده‌اید؛ بخشی از تفاوت می‌تواند از همین باشد."
+            messages += "در جاهای مختلف به آنتن‌های متفاوتی وصل شده‌اید؛ بخشی از تفاوت می‌تواند از همین باشد."
         }
         messages += "سرعت به زمان و شلوغی هم بستگی دارد. برای اطمینان، در ساعت دیگری هم تکرار کنید."
         return SpotRanking(ranked, best, messages)
